@@ -25,11 +25,10 @@
 
 **2.  实现ConnectionFactory**
 
-`public class JodisConnectionFactory implements InitializingBean, DisposableBean, RedisConnectionFactory {`
+    `public class JodisConnectionFactory implements InitializingBean, DisposableBean, RedisConnectionFactory {`
 	`private final static Log log = LogFactory.getLog(JodisConnectionFactory.class);`
 	`private static final ExceptionTranslationStrategy EXCEPTION_TRANSLATION = new PassThroughExceptionTranslationStrategy(`
-			`JedisConverters.exceptionConverter());`
-	
+			`JedisConverters.exceptionConverter());`	
 	`JedisResourcePool jodisPool;	`
 	`public JodisConnectionFactory(JedisResourcePool jodisPool) {`
 		`this.jodisPool=jodisPool;`
@@ -42,7 +41,6 @@
 	`public void destroy() throws Exception {`
 		`if(jodisPool!=null)`
 			`jodisPool.close();`
-
 	`}`
 	`@Override`
 	`public DataAccessException translateExceptionIfPossible(RuntimeException ex) {`
@@ -67,7 +65,7 @@
 	`public void afterPropertiesSet() throws Exception {`
 		`// TODO Auto-generated method stub`
 	`}`
-`}`
+   `}`
 
 **3. 在@configuration类里加注解初始化对应的类**
 
@@ -80,12 +78,10 @@
 		`jedisPoolConfig.setMaxWaitMillis(-1);`
 		`return RoundRobinJedisPool.create().curatorClient("192.168.11.62:2181", 30000).zkProxyDir("/jodis/codis-demo").build();`
 	`}`
-
 	`@Bean`
 	`public JodisConnectionFactory redisConnectionFactory(){`
 		`return new JodisConnectionFactory(jodisPool());`
-	`}`
-	
+	`}`	
 	`@Bean`
 	`public RedisTemplate<Object, Object> redisTemplate(`
 			`RedisConnectionFactory redisConnectionFactory)`
