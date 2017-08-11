@@ -1,6 +1,11 @@
-项目要使用spring-data-redis的抽象实现，又要通过jodis实现codisproxy的负载和热备，看到前面issue有提示，就花时间研究了一下。
-如果要使用RedisTemplate的话，它在jedis上抽象了一层JedisConnection，需要把pool放进去，RedisTemplate释放连接使用RedisConnectionUtils.releaseConnection(conn, factory);这个方法最后使用JedisConnection的close（如果有pool就return连接，如果没有就直接quit+disconnect关闭连接），而不是调用Jedis.close（它会判断Datasource即pool是否为空，有则return连接，没有就close掉）。虽然jodis拿到的jedis里带了pool信息，但是取不出来放到JecisConnection，RedisTemplate使用RedisConnectionUtils.releaseConnection 释放连接时，就直接close掉jedis连接而无法return给pool。解决方法是：RoundRobinJedisPool.getResource时直接返回JedisConnection.
+#项目要使用spring-data-redis的抽象实现，又要通过jodis实现codisproxy的负载和热备，看到前面issue有提示，就花时间研究了一下。
+
+#如果要使用RedisTemplate的话，它在jedis上抽象了一层JedisConnection，需要把pool放进去，RedisTemplate释放连接使用RedisConnectionUtils.releaseConnection(conn, factory);这个方法最后使用JedisConnection的close（如果有pool就return连接，如果没有就直接quit+disconnect关闭连接），而不是调用Jedis.close（它会判断Datasource即pool是否为空，有则return连接，没有就close掉）。虽然jodis拿到的jedis里带了pool信息，但是取不出来放到JecisConnection，RedisTemplate使用RedisConnectionUtils.releaseConnection 释放连接时，就直接close掉jedis连接而无法return给pool。
+
+#解决方法是：RoundRobinJedisPool.getResource时直接返回JedisConnection.
+
 **1. 在RoundRobinJedisPool加返回JedisConnection的方法：**
+
      ` @Override`
 	`public JedisConnection getResourceForSpringDataRedis() {`
     	`ImmutableList<PooledObject> pools = this.pools;`
@@ -19,6 +24,7 @@
 	`}`
 
 **2.  实现ConnectionFactory**
+
 `public class JodisConnectionFactory implements InitializingBean, DisposableBean, RedisConnectionFactory {`
 	`private final static Log log = LogFactory.getLog(JodisConnectionFactory.class);`
 	`private static final ExceptionTranslationStrategy EXCEPTION_TRANSLATION = new PassThroughExceptionTranslationStrategy(`
@@ -64,6 +70,7 @@
 `}`
 
 **3. 在@configuration类里加注解初始化对应的类**
+
         `@Bean`
 	`public JedisResourcePool jodisPool() {`
 		`JedisPoolConfig jedisPoolConfig=new JedisPoolConfig();`
